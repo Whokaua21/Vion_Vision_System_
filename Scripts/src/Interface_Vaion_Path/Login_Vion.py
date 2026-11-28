@@ -24,6 +24,7 @@ from PySide6.QtGui import (
     QPainterPath,
     QPen,
     QFont,
+    QIcon
 )
 from PySide6.QtCore import (
     Qt,
@@ -176,20 +177,46 @@ QPushButton#rodape_link {
     color: #7E81A3; font-size: 10px;
 }
 QPushButton#rodape_link:hover { color: #FFFFFF; }
+
+QPushButton#btn_help{
+    background: transparent;
+    border: none;
+    color: #A875FF;
+    font-size: 11px;
+    text-align: right;
+}
+QPushButton#btn_help:hover{
+    color: #7B2CF5;
+}
 """
 
 
 def criar_label(texto, nome, espaco=0.0, quebra=False):
-    lbl = QLabel(texto)
+
+    lbl = QLabel()
+
+    if isinstance(texto, QIcon):
+        lbl.setPixmap(texto.pixmap(20, 20))
+        lbl.setFixedSize(20, 20)
+        lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+    else:
+        lbl.setText(texto)
+
     lbl.setObjectName(nome)
+
     if espaco:
         fonte = lbl.font()
         fonte.setLetterSpacing(QFont.AbsoluteSpacing, espaco)
         lbl.setFont(fonte)
+
     lbl.setWordWrap(quebra)
+
     return lbl
 
-
+def put_incon(path_icon):
+    incon = QIcon(path_icon)
+    return incon
 # ----------------------------------------------------------------------
 # Componentes
 # ----------------------------------------------------------------------
@@ -254,7 +281,7 @@ class CartaoHero(QWidget):
 class Campo(QFrame):
     """Campo com ícone à esquerda e (opcional) botão de mostrar/ocultar senha."""
 
-    def __init__(self, icone, placeholder, senha=False):
+    def __init__(self, placeholder, icone=None, senha=False):
         super().__init__()
         self.setObjectName("campo_box")
         self.setProperty("foco", False)
@@ -350,7 +377,7 @@ class Interface_Vaion_Vision(QWidget):
         lay.addLayout(eyebrow)
         lay.addSpacing(18)
 
-        lay.addWidget(criar_label("Antecipe riscos.\nProteja o que importa.", "headline"))
+        lay.addWidget(criar_label("CÂMERA QUE PROPAGA \nA SEGURNÇA", "headline"))
         lay.addSpacing(16)
         lay.addWidget(
             criar_label(
@@ -386,7 +413,10 @@ class Interface_Vaion_Vision(QWidget):
         
         topo = QHBoxLayout()
         topo.addStretch()
-        topo.addWidget(criar_label("ⓘ  Precisa de ajuda?", "ajuda"))
+        self.btn_help = QPushButton(put_incon(r"Scripts\src\\Interface_Vaion_Path\\img\\incons\\help-circle.svg"),"Precisa de ajuda")
+        self.btn_help.setObjectName("btn_help")
+        #topo.addWidget(criar_label(put_incon(""),"Precisa de ajuda?", "ajuda"))
+        topo.addWidget(self.btn_help)
         raiz.addLayout(topo)
         raiz.addStretch()
 
@@ -409,14 +439,14 @@ class Interface_Vaion_Vision(QWidget):
         # E-mail
         form.addWidget(criar_label("E-mail corporativo", "rotulo"))
         form.addSpacing(8)
-        self.campo_email = Campo("", "seu.nome@empresa.com.br")
+        self.campo_email = Campo("seu.nome@empresa.com.br",put_incon(r"Scripts\src\\Interface_Vaion_Path\\img\\incons\\email.svg"))
         form.addWidget(self.campo_email)
         form.addSpacing(18)
 
         # Senha
         form.addWidget(criar_label("Senha", "rotulo"))
         form.addSpacing(8)
-        self.campo_senha = Campo("", "Digite sua senha", senha=True)
+        self.campo_senha = Campo("Digite sua senha",put_incon(r"Scripts\src\\Interface_Vaion_Path\\img\\incons\\lock.svg") ,senha=True)
         form.addWidget(self.campo_senha)
         form.addSpacing(14)
 
@@ -453,18 +483,20 @@ class Interface_Vaion_Vision(QWidget):
         # Divisor "ou"
         divisor = QHBoxLayout()
         divisor.setSpacing(12)
+        self.lable_ou = criar_label(nome="ou",texto="ou")
         linha1, linha2 = QFrame(), QFrame()
         for linha in (linha1, linha2):
             linha.setObjectName("linha")
             linha.setFixedHeight(1)
         divisor.addWidget(linha1)
-        divisor.addWidget(criar_label("ou", "ou"))
+        divisor.addWidget(self.lable_ou)
+        
         divisor.addWidget(linha2)
         form.addLayout(divisor)
         form.addSpacing(18)
 
         # SSO
-        self.btn_sso = QPushButton("▦   Entrar com SSO empresarial")
+        self.btn_sso = QPushButton(put_incon(r"Scripts\src\\Interface_Vaion_Path\\img\\incons\building.svg"),"Entrar com SSO empresarial")
         self.btn_sso.setObjectName("btn_sso")
         self.btn_sso.setCursor(Qt.PointingHandCursor)
         self.btn_sso.clicked.connect(
@@ -490,7 +522,7 @@ class Interface_Vaion_Vision(QWidget):
                 "aviso_texto",
                 quebra=True,
             ),
-            stretch=1,
+            Qt.AlignmentFlag.AlignCenter
         )
         form.addWidget(aviso)
 
@@ -532,12 +564,12 @@ class Interface_Vaion_Vision(QWidget):
 
         if not email or not senha:
             self._mostrar_mensagem("Informe o e-mail e a senha.")
-            self._tremer_janela()
+            #self._tremer_janela()
             return
 
         if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
             self._mostrar_mensagem("Digite um e-mail corporativo válido.")
-            self._tremer_janela()
+            #self._tremer_janela()
             return
 
         if email.lower() == EMAIL_TESTE and senha == SENHA_TESTE:

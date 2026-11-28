@@ -322,20 +322,6 @@ class VistaCamera(QWidget):
             for i in range(1, 6):
                 p.drawLine(0, int(h * i / 6), w, int(h * i / 6))
 
-        if self.deteccao:                                      # caixa de detecção da IA
-            fx, fy, fw, fh, texto = self.deteccao
-            ret = QRectF(w * fx, h * fy, w * fw, h * fh)
-            p.setPen(QPen(QColor("#FF5A6E"), 1.5))
-            p.setBrush(Qt.NoBrush)
-            p.drawRect(ret)
-            p.setBrush(QColor("#FF5A6E"))
-            p.setPen(Qt.NoPen)
-            p.drawRect(QRectF(ret.left(), ret.top() - 14, 62, 14))
-            p.setPen(QColor("white"))
-            fonte = p.font()
-            fonte.setPointSize(7)
-            p.setFont(fonte)
-            p.drawText(QRectF(ret.left(), ret.top() - 14, 62, 14), Qt.AlignCenter, texto)
 
 
 # ----------------------------------------------------------------------
@@ -426,7 +412,7 @@ class Dashboard_Vion_Vision(QWidget):
         meio = QHBoxLayout()
         meio.setSpacing(16)
         meio.addLayout(self._criar_monitoramento(), stretch=2)
-        meio.addWidget(self._criar_relatorio(), stretch=1)
+        # meio.addWidget(self._criar_relatorio(), stretch=1)
         col.addLayout(meio)
         col.addSpacing(20)
 
@@ -520,8 +506,8 @@ class Dashboard_Vion_Vision(QWidget):
         usuario.addWidget(avatar)
         dados = QVBoxLayout()
         dados.setSpacing(1)
-        dados.addWidget(label("Ana Martins", "usuario_nome"))
-        dados.addWidget(label("Supervisora de segurança", "usuario_cargo"))
+        dados.addWidget(label("Usuario", "usuario_nome"))
+        dados.addWidget(label("Prototipagem", "usuario_cargo"))
         usuario.addLayout(dados)
         usuario.addStretch()
         lay.addLayout(usuario)
@@ -691,74 +677,74 @@ class Dashboard_Vion_Vision(QWidget):
     # ==================================================================
     # [6] RELATÓRIO INTELIGENTE
     # ==================================================================
-    def _criar_relatorio(self):
-        card = QFrame()
-        card.setObjectName("relatorio")
-        card.setMinimumWidth(300)
-        lay = QVBoxLayout(card)
-        lay.setContentsMargins(18, 16, 18, 14)
-        lay.setSpacing(0)
+    # def _criar_relatorio(self):
+    #     card = QFrame()
+    #     card.setObjectName("relatorio")
+    #     card.setMinimumWidth(300)
+    #     lay = QVBoxLayout(card)
+    #     lay.setContentsMargins(18, 16, 18, 14)
+    #     lay.setSpacing(0)
 
-        # --- Cabeçalho: título do cartão + chip "IA" ---
-        cab = QHBoxLayout()
-        cab.addWidget(label("✦  Relatório Inteligente", "rel_titulo_card"))
-        cab.addStretch()
-        cab.addWidget(label("✧ IA", "rel_chip_ia"))
-        lay.addLayout(cab)
-        lay.addSpacing(14)
+    #     # --- Cabeçalho: título do cartão + chip "IA" ---
+    #     cab = QHBoxLayout()
+    #     cab.addWidget(label("✦  Relatório Inteligente", "rel_titulo_card"))
+    #     cab.addStretch()
+    #     cab.addWidget(label("✧ IA", "rel_chip_ia"))
+    #     lay.addLayout(cab)
+    #     lay.addSpacing(14)
 
-        # --- Horário e selo "Crítica · Revisão necessária" ---
-        lay.addWidget(label("◷  Hoje, 14:31 · Últimos 30 minutos", "rel_hora"))
-        lay.addSpacing(10)
-        selo = badge("critica")
-        selo.setText("◉  Crítica · Revisão necessária")
-        lay.addWidget(selo, alignment=Qt.AlignLeft)
-        lay.addSpacing(12)
+    #     # --- Horário e selo "Crítica · Revisão necessária" ---
+    #     lay.addWidget(label("◷  Hoje, 14:31 · Últimos 30 minutos", "rel_hora"))
+    #     lay.addSpacing(10)
+    #     selo = badge("critica")
+    #     selo.setText("◉  Crítica · Revisão necessária")
+    #     lay.addWidget(selo, alignment=Qt.AlignLeft)
+    #     lay.addSpacing(12)
 
-        # --- Título e descrição do alerta ---
-        lay.addWidget(label("Acesso não autorizado na portaria principal", "rel_titulo",
-                            quebra=True))
-        lay.addSpacing(10)
-        lay.addWidget(label(
-            "A IA identificou uma pessoa sem credencial reconhecida na área restrita "
-            "às 14:28. A ocorrência foi encaminhada à supervisão.",
-            "rel_texto", quebra=True))
-        lay.addSpacing(14)
+    #     # --- Título e descrição do alerta ---
+    #     lay.addWidget(label("Acesso não autorizado na portaria principal", "rel_titulo",
+    #                         quebra=True))
+    #     lay.addSpacing(10)
+    #     lay.addWidget(label(
+    #         "A IA identificou uma pessoa sem credencial reconhecida na área restrita "
+    #         "às 14:28. A ocorrência foi encaminhada à supervisão.",
+    #         "rel_texto", quebra=True))
+    #     lay.addSpacing(14)
 
-        # --- Caixa de detalhes (Classificação / Responsável / Acompanhamento) ---
-        det = QFrame()
-        det.setObjectName("rel_detalhes")
-        det_lay = QGridLayout(det)
-        det_lay.setContentsMargins(14, 10, 14, 10)
-        det_lay.setVerticalSpacing(8)
-        linhas = [("Classificação", "Controle de acesso", "det_valor"),
-                  ("Responsável", "Ana Martins", "det_valor"),
-                  ("Acompanhamento", "Em análise", "det_valor_atencao")]
-        for r, (rot, val, estilo) in enumerate(linhas):
-            det_lay.addWidget(label(rot, "det_rotulo"), r, 0)
-            det_lay.addWidget(label(val, estilo), r, 1, Qt.AlignRight)
-        lay.addWidget(det)
-        lay.addSpacing(12)
+    #     # --- Caixa de detalhes (Classificação / Responsável / Acompanhamento) ---
+    #     det = QFrame()
+    #     det.setObjectName("rel_detalhes")
+    #     det_lay = QGridLayout(det)
+    #     det_lay.setContentsMargins(14, 10, 14, 10)
+    #     det_lay.setVerticalSpacing(8)
+    #     linhas = [("Classificação", "Controle de acesso", "det_valor"),
+    #               ("Responsável", "Ana Martins", "det_valor"),
+    #               ("Acompanhamento", "Em análise", "det_valor_atencao")]
+    #     for r, (rot, val, estilo) in enumerate(linhas):
+    #         det_lay.addWidget(label(rot, "det_rotulo"), r, 0)
+    #         det_lay.addWidget(label(val, estilo), r, 1, Qt.AlignRight)
+    #     lay.addWidget(det)
+    #     lay.addSpacing(12)
 
-        # --- Recomendação ---
-        reco = QHBoxLayout()
-        reco.setSpacing(8)
-        reco.addWidget(label("🛡", "rel_reco_icone"), alignment=Qt.AlignTop)
-        reco.addWidget(label("Recomendação: validar a identificação com a equipe da portaria.",
-                             "rel_reco", quebra=True), stretch=1)
-        lay.addLayout(reco)
+    #     # --- Recomendação ---
+    #     reco = QHBoxLayout()
+    #     reco.setSpacing(8)
+    #     reco.addWidget(label("🛡", "rel_reco_icone"), alignment=Qt.AlignTop)
+    #     reco.addWidget(label("Recomendação: validar a identificação com a equipe da portaria.",
+    #                          "rel_reco", quebra=True), stretch=1)
+    #     lay.addLayout(reco)
 
-        lay.addStretch()
+    #     lay.addStretch()
 
-        # --- Botão principal e nota final ---
-        btn = QPushButton("↗   Abrir relatório completo")
-        btn.setObjectName("btn_relatorio")
-        btn.setCursor(Qt.PointingHandCursor)
-        lay.addWidget(btn)
-        lay.addSpacing(10)
-        nota = label("Análise assistida por IA. Validação humana necessária.", "rel_nota")
-        lay.addWidget(nota)
-        return card
+    #     # --- Botão principal e nota final ---
+    #     btn = QPushButton("↗   Abrir relatório completo")
+    #     btn.setObjectName("btn_relatorio")
+    #     btn.setCursor(Qt.PointingHandCursor)
+    #     lay.addWidget(btn)
+    #     lay.addSpacing(10)
+    #     nota = label("Análise assistida por IA. Validação humana necessária.", "rel_nota")
+    #     lay.addWidget(nota)
+    #     return card
 
     # ==================================================================
     # [7] OCORRÊNCIAS RECENTES - tabela
@@ -885,3 +871,5 @@ def app():
     if instancia is not None and not hasattr(instancia, "_executando"):
         instancia._executando = True
         instancia.exec()
+
+app()
