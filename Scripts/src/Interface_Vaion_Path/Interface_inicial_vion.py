@@ -42,7 +42,11 @@ from PySide6.QtCore import Qt, QRectF, QTimer
 # ----------------------------------------------------------------------
 # CONFIGURAÇÕES FÁCEIS DE EDITAR
 # ----------------------------------------------------------------------
-MARCA = "VION VISION"
+MARCA = Path(__file__).parent / "img" / "Logo_Vion_Vision_dark.png"
+if MARCA.exists():
+    print("Imagem encontrada")
+    
+print(Path(__file__).parent / "img" / "Logo_Vion_Vision_dark.png")
 SUBMARCA = "INTELLIGENT SECURITY"
 PASTA_ASSETS = Path(__file__).parent / "assets"
 MESES = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.",
@@ -64,7 +68,7 @@ QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
 /* ---------- [1] SIDEBAR ---------- */
 QFrame#sidebar { background-color: #0D1020; border-right: 1px solid #1A1E38; }
 QLabel#logo     { color: #FFFFFF; font-size: 13px; }
-QLabel#logo_sub { color: #7E81A3; font-size: 7px; }
+QLabel#logo_sub { color: #7E81A3; font-size: 13px; }
 QFrame#workspace { background-color: #151933; border: 1px solid #22274A; border-radius: 10px; }
 QLabel#ws_rotulo { color: #7E81A3; font-size: 8px; }
 QLabel#ws_nome   { color: #FFFFFF; font-size: 12px; font-weight: 600; }
@@ -145,7 +149,7 @@ QPushButton#btn_grade {
     min-height: 30px; max-height: 30px;
 }
 QFrame#cam_card { background-color: #12152A; border: 1px solid #262B4F; border-radius: 12px; }
-QFrame#cam_card[critica="true"] { border: 1px solid #C0394B; }
+QFrame#cam_card[critica="true"] { }
 QLabel#cam_tag, QLabel#cam_hora, QLabel#cam_expandir {
     background-color: rgba(8, 10, 24, 165); border-radius: 6px;
     color: #FFFFFF; font-size: 9px; font-weight: 600; padding: 3px 7px;
@@ -221,15 +225,25 @@ QLabel#rodape { color: #6F7296; font-size: 10px; }
 # ----------------------------------------------------------------------
 # FUNÇÕES AUXILIARES (atalhos para criar widgets repetidos)
 # ----------------------------------------------------------------------
-def label(texto, nome, espaco=0.0, quebra=False):
-    """QLabel com objectName (para o QSS) e espaçamento opcional entre letras."""
-    lbl = QLabel(texto)
-    lbl.setObjectName(nome)
-    if espaco:
-        fonte = lbl.font()
-        fonte.setLetterSpacing(QFont.AbsoluteSpacing, espaco)
-        lbl.setFont(fonte)
-    lbl.setWordWrap(quebra)
+def label(texto, nome=None, tamanho=3):
+    lbl = QLabel()
+    lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+    if isinstance(texto, Path):
+        pixmap = QPixmap(str(texto))
+        pixmap = pixmap.scaled(
+            400,
+            100,
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation
+        )
+        lbl.setPixmap(pixmap)
+    else:
+        lbl.setText(str(texto))
+
+    if nome:
+        lbl.setObjectName(nome)
+        
     return lbl
 
 
@@ -396,6 +410,7 @@ class Dashboard_Vion_Vision(QWidget):
         area = QScrollArea()
         area.setWidgetResizable(True)
         area.setFrameShape(QFrame.NoFrame)
+        
         conteudo = QWidget()
         conteudo.setObjectName("conteudo")
         conteudo.setAttribute(Qt.WA_StyledBackground, True)
@@ -403,19 +418,23 @@ class Dashboard_Vion_Vision(QWidget):
         col.setContentsMargins(28, 22, 28, 18)
         col.setSpacing(0)
 
+        # Cabeçalho
         col.addLayout(self._criar_cabecalho_pagina())     # [3]
         col.addSpacing(18)
+
+        #Cards de Informções
         col.addLayout(self._criar_kpis())                 # [4]
         col.addSpacing(22)
 
         # Faixa do meio: câmeras [5] à esquerda e relatório [6] à direita
+        #Cameras ativas preferidas iniciais;
         meio = QHBoxLayout()
         meio.setSpacing(16)
         meio.addLayout(self._criar_monitoramento(), stretch=2)
-        # meio.addWidget(self._criar_relatorio(), stretch=1)
         col.addLayout(meio)
         col.addSpacing(20)
 
+        #O correncias; 
         col.addWidget(self._criar_ocorrencias())          # [7]
         col.addSpacing(14)
         col.addLayout(self._criar_rodape())               # [8]
@@ -436,8 +455,9 @@ class Dashboard_Vion_Vision(QWidget):
         lay.setSpacing(0)
 
         # --- Logo ---
+        # * Logo Marca
         lay.addWidget(label(MARCA, "logo", 3))
-        lay.addSpacing(2)
+        lay.addSpacing(0)
         lay.addWidget(label(SUBMARCA, "logo_sub", 1.8))
         lay.addSpacing(22)
 
@@ -623,23 +643,23 @@ class Dashboard_Vion_Vision(QWidget):
         # (id, nome, descrição, status, cor placeholder, imagem, caixa de detecção)
         cameras = [
             ("CAM 01", "Portaria principal", "CAM 01 · Acesso de colaboradores",
-             "critica", "#2B3350", "cam01.jpg", (0.62, 0.30, 0.18, 0.55, "Pessoa · 98%")),
+             "critica", "#2B3350"),
             ("CAM 04", "Galpão de expedição", "CAM 04 · Operação logística",
-             "normal", "#2E3138", "cam04.jpg", None),
+             "normal", "#2E3138",),
             ("CAM 08", "Docas de carga", "CAM 08 · Área operacional",
-             "atencao", "#3A3F4A", "cam08.jpg", None),
+             "atencao", "#3A3F4A"),
             ("CAM 12", "Estacionamento", "CAM 12 · Perímetro externo",
-             "normal", "#262B33", "cam12.jpg", None),
+             "normal", "#262B33"),
         ]
         grade = QGridLayout()
         grade.setSpacing(12)
-        for i, (cid, nome, desc, status, cor, img, det) in enumerate(cameras):
-            grade.addWidget(self._criar_cartao_camera(cid, nome, desc, status, cor, img, det),
+        for i, (cid, nome, desc, status, cor) in enumerate(cameras):
+            grade.addWidget(self._criar_cartao_camera(cid, nome, desc, status, cor),
                             i // 2, i % 2)
         grade.setRowStretch(0, 1)
         grade.setRowStretch(1, 1)
         lay.addLayout(grade, stretch=1)
-        lay.addSpacing(10)
+        lay.addSpacing(16)
 
         # --- Legenda embaixo ---
         legenda = QHBoxLayout()
@@ -649,7 +669,7 @@ class Dashboard_Vion_Vision(QWidget):
         lay.addLayout(legenda)
         return lay
 
-    def _criar_cartao_camera(self, cid, nome, desc, status, cor, img, deteccao):
+    def _criar_cartao_camera(self, cid, nome, desc, status, cor):
         card = QFrame()
         card.setObjectName("cam_card")
         card.setProperty("critica", status == "critica")      # borda vermelha se crítica
@@ -657,7 +677,7 @@ class Dashboard_Vion_Vision(QWidget):
         lay.setContentsMargins(1, 1, 1, 1)
         lay.setSpacing(0)
 
-        vista = VistaCamera(cid, cor, img, deteccao)
+        vista = VistaCamera(cid, cor)
         self.cameras.append(vista)
         lay.addWidget(vista, stretch=1)
 
@@ -673,79 +693,6 @@ class Dashboard_Vion_Vision(QWidget):
         info.addWidget(badge(status), alignment=Qt.AlignVCenter)
         lay.addLayout(info)
         return card
-
-    # ==================================================================
-    # [6] RELATÓRIO INTELIGENTE
-    # ==================================================================
-    # def _criar_relatorio(self):
-    #     card = QFrame()
-    #     card.setObjectName("relatorio")
-    #     card.setMinimumWidth(300)
-    #     lay = QVBoxLayout(card)
-    #     lay.setContentsMargins(18, 16, 18, 14)
-    #     lay.setSpacing(0)
-
-    #     # --- Cabeçalho: título do cartão + chip "IA" ---
-    #     cab = QHBoxLayout()
-    #     cab.addWidget(label("✦  Relatório Inteligente", "rel_titulo_card"))
-    #     cab.addStretch()
-    #     cab.addWidget(label("✧ IA", "rel_chip_ia"))
-    #     lay.addLayout(cab)
-    #     lay.addSpacing(14)
-
-    #     # --- Horário e selo "Crítica · Revisão necessária" ---
-    #     lay.addWidget(label("◷  Hoje, 14:31 · Últimos 30 minutos", "rel_hora"))
-    #     lay.addSpacing(10)
-    #     selo = badge("critica")
-    #     selo.setText("◉  Crítica · Revisão necessária")
-    #     lay.addWidget(selo, alignment=Qt.AlignLeft)
-    #     lay.addSpacing(12)
-
-    #     # --- Título e descrição do alerta ---
-    #     lay.addWidget(label("Acesso não autorizado na portaria principal", "rel_titulo",
-    #                         quebra=True))
-    #     lay.addSpacing(10)
-    #     lay.addWidget(label(
-    #         "A IA identificou uma pessoa sem credencial reconhecida na área restrita "
-    #         "às 14:28. A ocorrência foi encaminhada à supervisão.",
-    #         "rel_texto", quebra=True))
-    #     lay.addSpacing(14)
-
-    #     # --- Caixa de detalhes (Classificação / Responsável / Acompanhamento) ---
-    #     det = QFrame()
-    #     det.setObjectName("rel_detalhes")
-    #     det_lay = QGridLayout(det)
-    #     det_lay.setContentsMargins(14, 10, 14, 10)
-    #     det_lay.setVerticalSpacing(8)
-    #     linhas = [("Classificação", "Controle de acesso", "det_valor"),
-    #               ("Responsável", "Ana Martins", "det_valor"),
-    #               ("Acompanhamento", "Em análise", "det_valor_atencao")]
-    #     for r, (rot, val, estilo) in enumerate(linhas):
-    #         det_lay.addWidget(label(rot, "det_rotulo"), r, 0)
-    #         det_lay.addWidget(label(val, estilo), r, 1, Qt.AlignRight)
-    #     lay.addWidget(det)
-    #     lay.addSpacing(12)
-
-    #     # --- Recomendação ---
-    #     reco = QHBoxLayout()
-    #     reco.setSpacing(8)
-    #     reco.addWidget(label("🛡", "rel_reco_icone"), alignment=Qt.AlignTop)
-    #     reco.addWidget(label("Recomendação: validar a identificação com a equipe da portaria.",
-    #                          "rel_reco", quebra=True), stretch=1)
-    #     lay.addLayout(reco)
-
-    #     lay.addStretch()
-
-    #     # --- Botão principal e nota final ---
-    #     btn = QPushButton("↗   Abrir relatório completo")
-    #     btn.setObjectName("btn_relatorio")
-    #     btn.setCursor(Qt.PointingHandCursor)
-    #     lay.addWidget(btn)
-    #     lay.addSpacing(10)
-    #     nota = label("Análise assistida por IA. Validação humana necessária.", "rel_nota")
-    #     lay.addWidget(nota)
-    #     return card
-
     # ==================================================================
     # [7] OCORRÊNCIAS RECENTES - tabela
     # ==================================================================
