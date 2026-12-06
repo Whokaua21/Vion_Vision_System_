@@ -2,9 +2,9 @@ import re
 import sys
 from datetime import date
 from pathlib import Path
-from . import Interface_inicial_vion 
-
+from Interface_inicial_vion import app
 # 'c:\Users\Klaus\Documents\Vion_Vision_System\Scripts\python.exe' 'c:/Users/Klaus/Documents/Vion_Vision_System/Scripts/src/Interface_Vaion_Path/Login_Vaion.py'
+from functions_modulos import put_incon
 from PySide6.QtWidgets import (
     QApplication,
     QWidget,
@@ -214,9 +214,6 @@ def criar_label(texto, nome, espaco=0.0, quebra=False):
 
     return lbl
 
-def put_incon(path_icon):
-    incon = QIcon(path_icon)
-    return incon
 # ----------------------------------------------------------------------
 # Componentes
 # ----------------------------------------------------------------------
@@ -574,7 +571,7 @@ class Interface_Vaion_Vision(QWidget):
 
         if email.lower() == EMAIL_TESTE and senha == SENHA_TESTE:
             self._mostrar_mensagem("Login realizado com sucesso!", erro=False)
-            interface_vaion = Interface_inicial_vion.app()
+            interface_vaion = app()
             self.close()
             
             # Aqui você abriria a próxima tela (dashboard)
@@ -611,7 +608,7 @@ class Interface_Vaion_Vision(QWidget):
 
 
 if __name__ == "__main__":
-    app = QApplication(sys.argv)
+    aplicacao = QApplication(sys.argv)
     janela = Interface_Vaion_Vision()
     janela.show()
-    sys.exit(app.exec())
+    sys.exit(aplicacao.exec())

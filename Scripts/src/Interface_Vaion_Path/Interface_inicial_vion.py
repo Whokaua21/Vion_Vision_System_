@@ -5,13 +5,14 @@ MAPA DO CÓDIGO (procure pelas etiquetas [n] nos comentários):
   [S] STYLE ................ todas as cores e estilos (QSS)
   [C] COMPONENTES .......... VistaCamera, CartaoKpi (peças reutilizáveis)
   [1] SIDEBAR .............. menu lateral esquerdo
-  [2] BARRA SUPERIOR ....... unidade, data/hora, busca, sino
+  [2] BARRA SUPERIOR ....... data/hora, ambiente, busca, sino
   [3] CABEÇALHO DA PÁGINA .. título + botão "Exportar resumo"
   [4] CARTÕES KPI .......... 4 cartões de números
   [5] MONITORAMENTO AO VIVO  grade 2x2 de câmeras
-  [6] RELATÓRIO INTELIGENTE  cartão roxo à direita das câmeras
+  [6] (removido) ........... Relatório Inteligente
   [7] OCORRÊNCIAS RECENTES . tabela inferior
   [8] RODAPÉ ............... sincronização e créditos
+  [9] PÁGINAS .............. QStackedWidget (troca de página pelo menu)
 
 Imagens opcionais (pasta assets/ ao lado deste arquivo):
   cam01.jpg, cam04.jpg, cam08.jpg, cam12.jpg
@@ -21,6 +22,7 @@ Sem elas, cada câmera mostra um fundo escuro de placeholder.
 import sys
 from datetime import datetime
 from pathlib import Path
+from functions_modulos import put_incon
 
 from PySide6.QtWidgets import (
     QApplication,
@@ -34,19 +36,17 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QButtonGroup,
     QSizePolicy,
+    QStackedWidget,
 )
-from PySide6.QtGui import QPainter, QLinearGradient, QColor, QPixmap, QPainterPath, QPen, QFont
+from PySide6.QtGui import QPainter, QLinearGradient, QColor, QPixmap, QPainterPath, QPen, QFont, QIcon
 from PySide6.QtCore import Qt, QRectF, QTimer
 
 
 # ----------------------------------------------------------------------
 # CONFIGURAÇÕES FÁCEIS DE EDITAR
 # ----------------------------------------------------------------------
-MARCA = Path(__file__).parent / "img" / "Logo_Vion_Vision_dark.png"
-if MARCA.exists():
-    print("Imagem encontrada")
-    
-print(Path(__file__).parent / "img" / "Logo_Vion_Vision_dark.png")
+NOME_MARCA = "VION VISION"                                     # texto da marca (rodapé etc.)
+MARCA = Path(__file__).parent / "img" / "Logo_Vion_Vision_dark.png"   # imagem da logo
 SUBMARCA = "INTELLIGENT SECURITY"
 PASTA_ASSETS = Path(__file__).parent / "assets"
 MESES = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.",
@@ -108,7 +108,7 @@ QPushButton#btn_unidade {
 QPushButton#btn_unidade:hover { color: #FFFFFF; }
 QLabel#data_hora { color: #7E81A3; font-size: 10px; }
 QLabel#chip_ambiente {
-    background-color: #151933; border: 1px solid #22274A; border-radius: 10px;
+    background-color: #151933; border: 1px solid #22274A;
     color: #C9CBE6; font-size: 10px; padding: 4px 10px;
 }
 QPushButton#btn_icone {
@@ -173,7 +173,7 @@ QLabel#badge[tipo="normal"] {
     border: 1px solid rgba(52, 211, 153, 90);
 }
 
-/* ---------- [6] RELATÓRIO INTELIGENTE ---------- */
+/* ---------- [6] RELATÓRIO INTELIGENTE (removido, estilos mantidos) ---------- */
 QFrame#relatorio {
     background-color: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #231E52, stop:1 #15183A);
     border: 1px solid #30367A; border-radius: 14px;
@@ -226,24 +226,32 @@ QLabel#rodape { color: #6F7296; font-size: 10px; }
 # FUNÇÕES AUXILIARES (atalhos para criar widgets repetidos)
 # ----------------------------------------------------------------------
 def label(texto, nome=None, tamanho=3):
+    """QLabel de texto ou de imagem.
+    - Se 'texto' for um Path, mostra a imagem (ex.: a logo), centralizada.
+    - Se for texto, alinha à esquerda (padrão do Qt).
+    O parâmetro 'tamanho' não é usado (mantido só para não quebrar as chamadas)."""
     lbl = QLabel()
-    lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
     if isinstance(texto, Path):
         pixmap = QPixmap(str(texto))
-        pixmap = pixmap.scaled(
-            400,
-            100,
-            Qt.AspectRatioMode.KeepAspectRatio,
-            Qt.TransformationMode.SmoothTransformation
-        )
-        lbl.setPixmap(pixmap)
+        if pixmap.isNull():
+            lbl.setText(NOME_MARCA)                  # imagem não encontrada: mostra o texto
+        else:
+            # CORRIGIDO: 180x60 cabe na sidebar (210 px). Antes era 400x100 e estourava.
+            pixmap = pixmap.scaled(
+                180,
+                60,
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            lbl.setPixmap(pixmap)
+        lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
     else:
-        lbl.setText(str(texto))
+        lbl.setText(str(texto))                      # CORRIGIDO: texto não é mais centralizado
 
     if nome:
         lbl.setObjectName(nome)
-        
+
     return lbl
 
 
@@ -278,8 +286,6 @@ class VistaCamera(QWidget):
         """
         cam_id   : texto da etiqueta, ex. "CAM 01"
         cor_base : cor do placeholder (usada quando não há imagem)
-        imagem   : nome do arquivo dentro de assets/ (opcional)
-        deteccao : (x, y, largura, altura, texto) em frações 0-1 -> caixa vermelha da IA
         """
         super().__init__()
         self.cor_base = QColor(cor_base)
@@ -337,7 +343,6 @@ class VistaCamera(QWidget):
                 p.drawLine(0, int(h * i / 6), w, int(h * i / 6))
 
 
-
 # ----------------------------------------------------------------------
 # [C] COMPONENTE: CartaoKpi - cartão de número grande
 # ----------------------------------------------------------------------
@@ -349,13 +354,16 @@ class CartaoKpi(QFrame):
         lay.setContentsMargins(16, 14, 16, 14)
         lay.setSpacing(0)
 
-        # Linha de cima: título + ícone colorido
+        # Linha de cima: título + ícone (QIcon vindo do put_incon, ou um símbolo de texto)
         topo = QHBoxLayout()
         topo.addWidget(label(titulo, "kpi_titulo"))
         topo.addStretch()
-        icone_lbl = label(icone, "kpi_icone")
-        icone_lbl.setStyleSheet(f"color: {cor_icone};")
-        topo.addWidget(icone_lbl)
+        incon_lbl = label("", "kpi_icone")
+        if isinstance(icone, QIcon):
+            incon_lbl.setPixmap(icone.pixmap(20, 20))
+        else:
+            incon_lbl.setText(str(icone))
+        topo.addWidget(incon_lbl)
         lay.addLayout(topo)
         lay.addSpacing(8)
 
@@ -402,7 +410,7 @@ class Dashboard_Vion_Vision(QWidget):
         # Coluna esquerda: sidebar [1]
         raiz.addWidget(self._criar_sidebar())
 
-        # Coluna direita: barra superior [2] + área rolável com o conteúdo
+        # Coluna direita: barra superior [2] + páginas
         direita = QVBoxLayout()
         direita.setSpacing(0)
         direita.addWidget(self._criar_topbar())
@@ -410,7 +418,7 @@ class Dashboard_Vion_Vision(QWidget):
         area = QScrollArea()
         area.setWidgetResizable(True)
         area.setFrameShape(QFrame.NoFrame)
-        
+
         conteudo = QWidget()
         conteudo.setObjectName("conteudo")
         conteudo.setAttribute(Qt.WA_StyledBackground, True)
@@ -422,26 +430,53 @@ class Dashboard_Vion_Vision(QWidget):
         col.addLayout(self._criar_cabecalho_pagina())     # [3]
         col.addSpacing(18)
 
-        #Cards de Informções
+        # Cards de informações
         col.addLayout(self._criar_kpis())                 # [4]
         col.addSpacing(22)
 
-        # Faixa do meio: câmeras [5] à esquerda e relatório [6] à direita
-        #Cameras ativas preferidas iniciais;
+        # Faixa do meio: câmeras [5]
         meio = QHBoxLayout()
         meio.setSpacing(16)
         meio.addLayout(self._criar_monitoramento(), stretch=2)
         col.addLayout(meio)
         col.addSpacing(20)
 
-        #O correncias; 
+        # Ocorrências
         col.addWidget(self._criar_ocorrencias())          # [7]
         col.addSpacing(14)
         col.addLayout(self._criar_rodape())               # [8]
 
+        # CORRIGIDO: era area.setWidget(area) - um widget não pode conter ele mesmo,
+        # e isso impedia a janela de abrir. O correto é colocar o 'conteudo' dentro da área.
         area.setWidget(conteudo)
-        direita.addWidget(area)
+
+        # [9] PÁGINAS - na MESMA ordem dos itens do menu lateral
+        self.paginas = QStackedWidget()
+        self.paginas.addWidget(area)                       # 0 - Visão geral
+        for titulo in ("Câmeras", "Ocorrências", "Relatórios IA",
+                       "Pessoas e acessos", "Unidades"):   # 1 a 5
+            self.paginas.addWidget(self._criar_pagina_vazia(titulo))
+        direita.addWidget(self.paginas)
+
+        # Clicou em um botão do menu -> mostra a página de mesmo número
+        self.grupo_nav.idClicked.connect(self.paginas.setCurrentIndex)
+
         raiz.addLayout(direita, stretch=1)
+
+    # ==================================================================
+    # [9] PÁGINAS
+    # ==================================================================
+    def _criar_pagina_vazia(self, titulo):
+        pagina = QWidget()
+        pagina.setObjectName("conteudo")
+        pagina.setAttribute(Qt.WA_StyledBackground, True)
+        lay = QVBoxLayout(pagina)
+        lay.setContentsMargins(28, 22, 28, 18)
+        lay.setSpacing(4)
+        lay.addWidget(label(titulo, "pagina_titulo"))
+        lay.addWidget(label("Em construção.", "pagina_subtitulo"))
+        lay.addStretch()
+        return pagina
 
     # ==================================================================
     # [1] SIDEBAR - menu lateral
@@ -455,7 +490,6 @@ class Dashboard_Vion_Vision(QWidget):
         lay.setSpacing(0)
 
         # --- Logo ---
-        # * Logo Marca
         lay.addWidget(label(MARCA, "logo", 3))
         lay.addSpacing(0)
         lay.addWidget(label(SUBMARCA, "logo_sub", 1.8))
@@ -489,7 +523,7 @@ class Dashboard_Vion_Vision(QWidget):
             ("⌂", "Unidades", None),
         ]
         for i, (icone, texto, selo) in enumerate(itens):
-            btn = self._criar_item_nav(icone, texto, selo)
+            btn = self._criar_item_nav(icone, texto, selo, i)
             btn.setChecked(i == 0)                # "Visão geral" começa ativo
             lay.addWidget(btn)
             lay.addSpacing(3)
@@ -534,8 +568,9 @@ class Dashboard_Vion_Vision(QWidget):
 
         return sidebar
 
-    def _criar_item_nav(self, icone, texto, selo=None):
-        """Botão do menu. Se 'selo' for informado, mostra a bolinha de contagem à direita."""
+    def _criar_item_nav(self, icone, texto, selo=None, indice=0):
+        """Botão do menu. 'indice' = número da página que o botão abre.
+        Se 'selo' for informado, mostra a bolinha de contagem à direita."""
         btn = QPushButton(f"{icone}    {texto}")
         btn.setObjectName("nav_item")
         btn.setCheckable(True)
@@ -549,7 +584,7 @@ class Dashboard_Vion_Vision(QWidget):
             lbl.setObjectName("nav_badge")
             lbl.setAttribute(Qt.WA_TransparentForMouseEvents)   # o clique vai para o botão
             lay.addWidget(lbl)
-        self.grupo_nav.addButton(btn)
+        self.grupo_nav.addButton(btn, indice)
         return btn
 
     # ==================================================================
@@ -563,16 +598,20 @@ class Dashboard_Vion_Vision(QWidget):
         lay.setContentsMargins(28, 0, 20, 0)
         lay.setSpacing(12)
 
-        # Seletor de unidade (esquerda)
-        btn_unidade = QPushButton("▣   CD Horizonte · Unidade São Paulo    ⌄")
-        btn_unidade.setObjectName("btn_unidade")
-        btn_unidade.setCursor(Qt.PointingHandCursor)
-        lay.addWidget(btn_unidade)
+        # Seletor de unidade (desativado)
+        # btn_unidade = QPushButton("▣   CD Horizonte · Unidade São Paulo    ⌄")
+        # btn_unidade.setObjectName("btn_unidade")
+        # btn_unidade.setCursor(Qt.PointingHandCursor)
+        # lay.addWidget(btn_unidade)
+
+        # CORRIGIDO: o addStretch() estava comentado junto com o seletor, e por isso
+        # data/hora, chip e ícones ficavam colados à esquerda. Ele empurra tudo para a direita.
         lay.addStretch()
 
         # Data/hora, chip de ambiente, busca e notificações (direita)
         self.lbl_data_hora = label("", "data_hora")
         lay.addWidget(self.lbl_data_hora)
+
         lay.addWidget(label("◉  Ambiente demonstrativo", "chip_ambiente"))
         for icone in ("⌕", "🔔"):
             btn = QPushButton(icone)
@@ -605,13 +644,21 @@ class Dashboard_Vion_Vision(QWidget):
     def _criar_kpis(self):
         lay = QHBoxLayout()
         lay.setSpacing(14)
-        lay.addWidget(CartaoKpi("Câmeras online", "▣", "#34D399", "22", "/ 24",
+        lay.addWidget(CartaoKpi("Câmeras online",
+                                put_incon(r"Scripts\src\\Interface_Vaion_Path\\img\\incons\\camera.svg"),
+                                "#34D399", "22", "/ 24",
                                 "2 offline · verificar conexão"))
-        lay.addWidget(CartaoKpi("Ocorrências hoje", "△", "#F5B544", "08", "",
+        lay.addWidget(CartaoKpi("Ocorrências hoje",
+                                put_incon(r"Scripts\src\\Interface_Vaion_Path\\img\\incons\\ocorrencias.svg"),
+                                "#F5B544", "08", "",
                                 "4 abertas · 4 resolvidas"))
-        lay.addWidget(CartaoKpi("Prioridade crítica", "◉", "#FF7A88", "01", "",
-                                "Acesso não autorizado", nota_critica=True))
-        lay.addWidget(CartaoKpi("Relatórios IA", "▤", "#A79CFA", "12", "",
+        lay.addWidget(CartaoKpi("Prioridade crítica",
+                                put_incon(r"Scripts\src\\Interface_Vaion_Path\\img\\incons\\prioridade-critica.svg"),
+                                "#FF7A88", "01", "",
+                                "Acesso não autorizado", nota_critica=False))
+        lay.addWidget(CartaoKpi("Relatórios IA",
+                                put_incon(r"Scripts\src\\Interface_Vaion_Path\\img\\incons\\relatorios-ia.svg"),
+                                "#A79CFA", "12", "",
                                 "Último gerado às 14:31"))
         return lay
 
@@ -640,12 +687,12 @@ class Dashboard_Vion_Vision(QWidget):
         lay.addSpacing(12)
 
         # --- Grade 2x2 --- (para trocar as câmeras, edite esta lista)
-        # (id, nome, descrição, status, cor placeholder, imagem, caixa de detecção)
+        # (id, nome, descrição, status, cor placeholder)
         cameras = [
             ("CAM 01", "Portaria principal", "CAM 01 · Acesso de colaboradores",
              "critica", "#2B3350"),
             ("CAM 04", "Galpão de expedição", "CAM 04 · Operação logística",
-             "normal", "#2E3138",),
+             "normal", "#2E3138"),
             ("CAM 08", "Docas de carga", "CAM 08 · Área operacional",
              "atencao", "#3A3F4A"),
             ("CAM 12", "Estacionamento", "CAM 12 · Perímetro externo",
@@ -672,7 +719,7 @@ class Dashboard_Vion_Vision(QWidget):
     def _criar_cartao_camera(self, cid, nome, desc, status, cor):
         card = QFrame()
         card.setObjectName("cam_card")
-        card.setProperty("critica", status == "critica")      # borda vermelha se crítica
+        card.setProperty("critica", status == "critica")      # usado pelo QSS
         lay = QVBoxLayout(card)
         lay.setContentsMargins(1, 1, 1, 1)
         lay.setSpacing(0)
@@ -693,6 +740,7 @@ class Dashboard_Vion_Vision(QWidget):
         info.addWidget(badge(status), alignment=Qt.AlignVCenter)
         lay.addLayout(info)
         return card
+
     # ==================================================================
     # [7] OCORRÊNCIAS RECENTES - tabela
     # ==================================================================
@@ -781,7 +829,9 @@ class Dashboard_Vion_Vision(QWidget):
         self.lbl_sync = label("", "rodape")
         lay.addWidget(self.lbl_sync)
         lay.addStretch()
-        lay.addWidget(label(f"Dados ilustrativos · {MARCA} © {datetime.now().year}", "rodape"))
+        # CORRIGIDO: antes usava {MARCA}, que agora é o caminho da imagem, e o rodapé
+        # mostraria o caminho do arquivo. O texto da marca está em NOME_MARCA.
+        lay.addWidget(label(f"Dados ilustrativos · {NOME_MARCA} © {datetime.now().year}", "rodape"))
         return lay
 
     # ==================================================================
@@ -794,6 +844,10 @@ class Dashboard_Vion_Vision(QWidget):
             cam.set_hora(agora.strftime("%d/%m/%Y %H:%M:%S"))
         self.lbl_sync.setText(f"⟳  Sincronizado às {agora:%H:%M:%S}")       # [8]
 
+
+# ----------------------------------------------------------------------
+# INICIALIZAÇÃO
+# ----------------------------------------------------------------------
 janela_dashboard = None
 
 def app():
@@ -819,4 +873,4 @@ def app():
         instancia._executando = True
         instancia.exec()
 
-app()
+# app()
