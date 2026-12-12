@@ -8,6 +8,7 @@ Scripts\src\e011.jpg
 venv/
 Lib/
 Include/
+docs/
 pyvenv.cfg
 
 # Python

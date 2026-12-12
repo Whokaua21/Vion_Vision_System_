@@ -53,9 +53,16 @@ ex: Nivel de risco: (Quebra a linha)Texto
 env_ = "Scripts\src\.env"
 load_dotenv(env_)
 class Vaion_vision_Relatorio:
-    def __init__(self, imagem:str):
+    def __init__(self, imagem:str = None):
         # Atributos para a classe Vaion_vision_Relatorio
         self.imagem_vision = imagem
+    def Verificar_Path_docs(self):
+        Path_docs_ =Path(r"Scripts\\src\\docs")
+        if(Path_docs_.exists()):
+            print("Pasta Existe")
+        else:
+            print("Pasta não Existe")
+            Path_docs_.mkdir(exist_ok=True)
     def Relatorio_IA(self):
         #Esse codigo e para converter a imagem para base64 para a IA ler, porque a IA le ou usando URL ou base64
 
@@ -63,7 +70,7 @@ class Vaion_vision_Relatorio:
         if extensao in [".jpeg",".png",".jfif",".jpg"]:
             with Image.open(self.imagem_vision) as image:
                 buffer = BytesIO()
-                image.save(buffer, format="JPEG")
+                image.save(buffer, format="PNG")
 
             image_base64 = base64.b64encode(
                 buffer.getvalue()
@@ -111,6 +118,8 @@ class Vaion_vision_Relatorio:
         texto = RES_GROQ.choices[0].message.content
 
         relatorio_vaion_docx = Document()
+        # Metodo para verificar se existe a pasta docs
+        self.Verificar_Path_docs()
         path_docs = os.listdir(r'Scripts\src\docs')       
         
         Title_relatorio = relatorio_vaion_docx.add_paragraph(f"Relatorio {date_} - Vaion Vision")
@@ -162,6 +171,7 @@ class Vaion_vision_Relatorio:
         return ":Relatorio feito com Sucesso:"
 
 # Para chamar o sistema dentro da class e necessrio fazer isso, esse sistema por enquanto esta só precisando de uma imagem para funcionar 
-Vaion = Vaion_vision_Relatorio(r"Scripts\src\\image_test\\e011.jpg")
+Vaion = Vaion_vision_Relatorio(r"Scripts\\src\\image_test\\Captura de tela 2026-12-08 104446.png")
 
 print(Vaion.Relatorio_IA())
+# print(Vaion_vision_Relatorio.Relatorio_IA())
