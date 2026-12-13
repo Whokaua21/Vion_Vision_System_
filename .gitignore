@@ -9,8 +9,9 @@ venv/
 Lib/
 Include/
 docs/
+Frame_Detects/
 pyvenv.cfg
-
+modelo_/best (1).pt
 # Python
 __pycache__/
 *.pyc

@@ -120,6 +120,7 @@ class Vaion_vision_Relatorio:
         relatorio_vaion_docx = Document()
         # Metodo para verificar se existe a pasta docs
         self.Verificar_Path_docs()
+        print("Image")
         path_docs = os.listdir(r'Scripts\src\docs')       
         
         Title_relatorio = relatorio_vaion_docx.add_paragraph(f"Relatorio {date_} - Vaion Vision")
@@ -171,7 +172,7 @@ class Vaion_vision_Relatorio:
         return ":Relatorio feito com Sucesso:"
 
 # Para chamar o sistema dentro da class e necessrio fazer isso, esse sistema por enquanto esta só precisando de uma imagem para funcionar 
-Vaion = Vaion_vision_Relatorio(r"Scripts\\src\\image_test\\Captura de tela 2026-12-08 104446.png")
 
-print(Vaion.Relatorio_IA())
+# Vaion = Vaion_vision_Relatorio(r"Scripts\\src\\image_test\\Captura de tela 2026-12-08 104446.png")
+# print(Vaion.Relatorio_IA())
 # print(Vaion_vision_Relatorio.Relatorio_IA())
